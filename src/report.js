@@ -47,4 +47,25 @@ function personalReport(tasks, now, name) {
     ...upcoming(tasks, now, 3).filter(t => t.owner === name).map(line),
   ].join('\n');
 }
-module.exports = { weeklyReport, personalReport, overdueByOwner, upcoming, groupByOwner };
+// Thống kê số việc đã xong và tỉ lệ hoàn thành theo từng người trong nhóm.
+function progressByOwner(tasks) {
+  const toRow = (name, list) => {
+    const done = list.filter(t => t.done).length;
+    const total = list.length;
+    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+    return { name, done, total, pct };
+  };
+  const rows = team
+    .map(name => toRow(name, tasks.filter(t => t.owner === name)))
+    .sort((a, b) => b.pct - a.pct || b.done - a.done || a.name.localeCompare(b.name, 'vi'));
+  const unassigned = toRow('Chưa giao', tasks.filter(t => !t.owner));
+  return [...rows, unassigned];
+}
+function progressReport(tasks, now) {
+  const rows = progressByOwner(tasks).map(r => `- ${r.name}: ${r.done}/${r.total} việc đã xong (${r.pct}%)`);
+  return [
+    `Tiến độ theo người đến ${now.toLocaleDateString('vi-VN')}`,
+    ...rows,
+  ].join('\n');
+}
+module.exports = { weeklyReport, personalReport, overdueByOwner, upcoming, groupByOwner, progressByOwner, progressReport };
